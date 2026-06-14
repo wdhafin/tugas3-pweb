@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SITTA UT - Pemesanan Bahan Ajar Universitas Terbuka</title>
+  
+  <!-- FontAwesome Icons & Stylesheet -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="app" v-cloak>
+    <!-- App Header & Navigation -->
+    <header class="app-header">
+      <div class="brand">
+        <i class="fas fa-university"></i>
+        <h1>SITTA Universitas Terbuka</h1>
+      </div>
+      <nav class="nav-tabs">
+        <button 
+          class="nav-btn" 
+          :class="{ active: tab === 'stok' }" 
+          @click="tab = 'stok'"
+        >
+          <i class="fas fa-cubes"></i> Stok Buku
+        </button>
+        <button 
+          class="nav-btn" 
+          :class="{ active: tab === 'tracking' }" 
+          @click="tab = 'tracking'"
+        >
+          <i class="fas fa-truck-ramp-box"></i> Tracking DO
+        </button>
+        <button 
+          class="nav-btn" 
+          :class="{ active: tab === 'order' }" 
+          @click="tab = 'order'"
+        >
+          <i class="fas fa-shopping-basket"></i> Pemesanan
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content Sections -->
+    <main class="app-content">
+      <!-- Tab 1: Stock Table -->
+      <section v-show="tab === 'stok'">
+        <ba-stock-table 
+          :items="state.stok"
+          :upbjj-list="state.upbjjList"
+          :kategori-list="state.kategoriList"
+          @add-item="handleAddItem"
+          @update-item="handleUpdateItem"
+          @delete-item="handleDeleteItem"
+        ></ba-stock-table>
+      </section>
+      
+      <!-- Tab 2: DO Tracking -->
+      <section v-show="tab === 'tracking'">
+        <do-tracking 
+          :data="state.tracking"
+          :ekspedisi-list="state.pengirimanList"
+          :paket-list="state.paket"
+          :stok-list="state.stok"
+          @create-do="handleCreateDO"
+          @add-progress="handleAddProgress"
+        ></do-tracking>
+      </section>
+      
+      <!-- Tab 3: Order Form -->
+      <section v-show="tab === 'order'">
+        <order-form 
+          :paket="state.paket" 
+          :ekspedisi="state.pengirimanList" 
+          @created="handleNewDO"
+        ></order-form>
+      </section>
+    </main>
+
+    <!-- Shared Dialog Modal Component -->
+    <app-modal ref="modal"></app-modal>
+  </div>
+
+  <!-- Component Templates Containers (Will be populated in runtime) -->
+  <template id="tpl-stock"></template>
+  <template id="tpl-tracking"></template>
+  <template id="tpl-order"></template>
+  <template id="tpl-badge"></template>
+  <template id="tpl-modal"></template>
+
+  <!-- Core Scripts & Components (Urutan penting) -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+  <script src="js/services/api.js"></script>
+  <script src="js/components/status-badge.js"></script>
+  <script src="js/components/app-modal.js"></script>
+  <script src="js/components/stock-table.js"></script>
+  <script src="js/components/do-tracking.js"></script>
+  <script src="js/components/order-form.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

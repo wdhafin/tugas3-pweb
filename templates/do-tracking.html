@@ -1,0 +1,186 @@
+<div class="tracking-container">
+  <!-- Header & Actions -->
+  <div class="section-header">
+    <h2><i class="fas fa-shipping-fast"></i> Pelacakan Delivery Order (DO)</h2>
+    <button class="btn btn-primary" @click="showAddDOForm = !showAddDOForm">
+      <i class="fas" :class="showAddDOForm ? 'fa-minus' : 'fa-plus'"></i>
+      {{ showAddDOForm ? 'Tutup Form DO Baru' : 'Buat DO Baru' }}
+    </button>
+  </div>
+
+  <!-- Form Tambah DO Baru -->
+  <transition name="slide-fade">
+    <div class="card add-do-card" v-show="showAddDOForm">
+      <h3><i class="fas fa-plus-circle"></i> Buat Delivery Order Baru</h3>
+      <form @submit.prevent="submitDO" class="do-form-grid">
+        <div class="form-group">
+          <label>Nomor DO (Auto-Generated)</label>
+          <input type="text" :value="nextDONumber" disabled class="input-disabled" />
+        </div>
+        <div class="form-group">
+          <label>NIM Mahasiswa <span class="required">*</span></label>
+          <input type="text" v-model="newDO.nim" placeholder="Contoh: 123456789" required />
+        </div>
+        <div class="form-group col-span-2">
+          <label>Nama Penerima <span class="required">*</span></label>
+          <input type="text" v-model="newDO.nama" placeholder="Contoh: Rina Wulandari" required />
+        </div>
+        <div class="form-group">
+          <label>Ekspedisi Pengiriman <span class="required">*</span></label>
+          <select v-model="newDO.ekspedisi" required>
+            <option value="" disabled>Pilih Ekspedisi</option>
+            <option v-for="exp in ekspedisiList" :key="exp.kode" :value="exp.nama">{{ exp.nama }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Paket Bahan Ajar <span class="required">*</span></label>
+          <select v-model="newDO.paket" required>
+            <option value="" disabled>Pilih Paket</option>
+            <option v-for="p in paketList" :key="p.kode" :value="p.kode">{{ p.nama }} ({{ p.kode }})</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Kirim <span class="required">*</span></label>
+          <input type="text" v-model="newDO.tanggalKirim" required />
+        </div>
+        <div class="form-group">
+          <label>Total Harga</label>
+          <input type="text" :value="formattedTotalHarga" disabled class="input-disabled text-right" />
+        </div>
+
+        <!-- Paket Preview -->
+        <div class="col-span-2 package-preview-box" v-if="selectedPaketDetails">
+          <h4><i class="fas fa-box-open"></i> Isi Paket: {{ selectedPaketDetails.nama }}</h4>
+          <ul>
+            <li v-for="kodeMatkul in selectedPaketDetails.isi" :key="kodeMatkul">
+              <i class="fas fa-book"></i> {{ kodeMatkul }} - {{ getMatkulTitle(kodeMatkul) }}
+            </li>
+          </ul>
+        </div>
+
+        <div class="form-actions col-span-2">
+          <button type="button" class="btn btn-secondary" @click="resetDOForm">Reset</button>
+          <button type="submit" class="btn btn-primary">Simpan DO (Enter)</button>
+        </div>
+      </form>
+      <div v-if="doFormError" class="alert alert-danger">
+        <i class="fas fa-exclamation-circle"></i> {{ doFormError }}
+      </div>
+    </div>
+  </transition>
+
+  <!-- Search Card -->
+  <div class="card search-card">
+    <div class="search-bar">
+      <div class="search-input-wrapper">
+        <i class="fas fa-search search-icon"></i>
+        <input 
+          type="text" 
+          v-model="searchQuery" 
+          placeholder="Cari berdasarkan Nomor DO atau NIM... (Enter untuk Cari, Esc untuk Reset)" 
+          @keyup.enter="performSearch"
+          @keyup.esc="clearSearch"
+        />
+        <button class="btn-clear-search" v-show="searchQuery || activeSearchQuery" @click="clearSearch" title="Clear Search">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <button class="btn btn-primary btn-search" @click="performSearch">Cari</button>
+    </div>
+  </div>
+
+  <!-- Main Tracking Workspace -->
+  <div class="tracking-workspace">
+    <!-- Left list: search results -->
+    <div class="tracking-list-panel">
+      <h3>Hasil Pencarian ({{ filteredTracking.length }})</h3>
+      <div class="tracking-cards-container">
+        <div 
+          v-for="item in filteredTracking" 
+          :key="item.doNumber" 
+          :class="['tracking-item-card', { active: selectedDONumber === item.doNumber }]"
+          @click="selectDO(item.doNumber)"
+        >
+          <div class="card-header-do">
+            <span class="do-code">{{ item.doNumber }}</span>
+            <span class="do-status-pill">{{ item.status }}</span>
+          </div>
+          <div class="card-body-do">
+            <p><i class="fas fa-user"></i> <strong>{{ item.nama }}</strong> ({{ item.nim }})</p>
+            <p><i class="fas fa-box"></i> {{ item.paket }}</p>
+            <p><i class="fas fa-truck"></i> {{ item.ekspedisi }} | {{ item.tanggalKirim }}</p>
+          </div>
+        </div>
+        <div v-if="filteredTracking.length === 0" class="empty-list text-center">
+          <i class="fas fa-search-minus"></i>
+          <p>Tidak ada DO ditemukan.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right list: detail timeline -->
+    <div class="tracking-detail-panel card">
+      <div v-if="activeDO" class="active-do-container">
+        <div class="detail-header">
+          <h3>Detail Pengiriman {{ activeDO.doNumber }}</h3>
+          <span class="status-badge-tracking">{{ activeDO.status }}</span>
+        </div>
+
+        <!-- DO Info Grid -->
+        <div class="info-grid-do">
+          <div>
+            <span>NIM / Nama:</span>
+            <strong>{{ activeDO.nim }} / {{ activeDO.nama }}</strong>
+          </div>
+          <div>
+            <span>Ekspedisi / Tanggal Kirim:</span>
+            <strong>{{ activeDO.ekspedisi }} / {{ activeDO.tanggalKirim }}</strong>
+          </div>
+          <div>
+            <span>Paket Bahan Ajar:</span>
+            <strong>{{ activeDO.paket }} ({{ getPaketName(activeDO.paket) }})</strong>
+          </div>
+          <div>
+            <span>Total Harga:</span>
+            <strong>{{ activeDO.total | currency }}</strong>
+          </div>
+        </div>
+
+        <!-- Add Progress Section -->
+        <div class="add-progress-box">
+          <h4><i class="fas fa-plus-circle"></i> Tambah Milestone Perjalanan</h4>
+          <form @submit.prevent="submitProgress" class="progress-form">
+            <input 
+              type="text" 
+              v-model="newProgressText" 
+              placeholder="Masukkan keterangan milestone baru (misal: 'Paket telah sampai di transit Tangerang')" 
+              required 
+            />
+            <button type="submit" class="btn btn-primary">Tambah</button>
+          </form>
+        </div>
+
+        <!-- Timeline -->
+        <div class="timeline-container">
+          <h4><i class="fas fa-history"></i> Log Perjalanan (Timeline)</h4>
+          <div class="timeline" v-if="activeDO.perjalanan && activeDO.perjalanan.length > 0">
+            <div class="timeline-item" v-for="(log, idx) in activeDO.perjalanan" :key="idx">
+              <div class="timeline-dot"></div>
+              <div class="timeline-content">
+                <span class="timeline-time">{{ log.waktu }}</span>
+                <p class="timeline-text">{{ log.keterangan }}</p>
+              </div>
+            </div>
+          </div>
+          <div v-else class="empty-timeline">
+            <p>Belum ada rekaman perjalanan pengiriman.</p>
+          </div>
+        </div>
+      </div>
+      <div v-else class="empty-detail text-center">
+        <i class="fas fa-shipping-fast select-icon"></i>
+        <p>Silakan cari dan pilih salah satu Delivery Order di sebelah kiri untuk melihat detail perjalanan atau menambahkan progress.</p>
+      </div>
+    </div>
+  </div>
+</div>

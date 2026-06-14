@@ -1,0 +1,87 @@
+<div class="order-container">
+  <div class="section-header">
+    <h2><i class="fas fa-shopping-cart"></i> Form Pemesanan Bahan Ajar</h2>
+  </div>
+
+  <div class="grid-order-page">
+    <!-- Input Form -->
+    <div class="card order-form-card">
+      <h3><i class="fas fa-file-invoice"></i> Isi Formulir Pemesanan</h3>
+      <form @submit.prevent="submitOrder">
+        <div class="form-group">
+          <label>NIM Mahasiswa <span class="required">*</span></label>
+          <input type="text" v-model="order.nim" placeholder="Contoh: 123456789" required />
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap <span class="required">*</span></label>
+          <input type="text" v-model="order.nama" placeholder="Contoh: Rina Wulandari" required />
+        </div>
+        <div class="form-group">
+          <label>Pilih Paket Bahan Ajar <span class="required">*</span></label>
+          <select v-model="order.paket" required>
+            <option value="" disabled>Pilih Paket</option>
+            <option v-for="p in paket" :key="p.kode" :value="p.kode">{{ p.nama }} ({{ p.kode }})</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pilih Ekspedisi <span class="required">*</span></label>
+          <select v-model="order.ekspedisi" required>
+            <option value="" disabled>Pilih Ekspedisi</option>
+            <option v-for="exp in ekspedisi" :key="exp.kode" :value="exp.nama">{{ exp.nama }} ({{ exp.kode }})</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" @click="resetForm">Reset Form</button>
+          <button type="submit" class="btn btn-primary btn-block">
+            <i class="fas fa-paper-plane"></i> Kirim Pemesanan (Submit)
+          </button>
+        </div>
+      </form>
+      <div v-if="errorMsg" class="alert alert-danger">
+        <i class="fas fa-exclamation-circle"></i> {{ errorMsg }}
+      </div>
+    </div>
+
+    <!-- Live Order Preview -->
+    <div class="card order-preview-card">
+      <h3><i class="fas fa-receipt"></i> Ringkasan / Preview Pesanan</h3>
+      <div class="preview-content" v-if="selectedPaketDetails">
+        <div class="preview-row">
+          <span class="preview-label">Nama Pemesan:</span>
+          <span class="preview-value">{{ order.nama || '-' }} (NIM: {{ order.nim || '-' }})</span>
+        </div>
+        <div class="preview-row">
+          <span class="preview-label">Paket Dipilih:</span>
+          <span class="preview-value"><strong>{{ selectedPaketDetails.nama }}</strong> ({{ selectedPaketDetails.kode }})</span>
+        </div>
+        <div class="preview-row">
+          <span class="preview-label">Ekspedisi:</span>
+          <span class="preview-value">{{ order.ekspedisi || '-' }}</span>
+        </div>
+        
+        <hr class="preview-divider" />
+
+        <div class="preview-books-list">
+          <h5><i class="fas fa-book-open"></i> Isi Paket Buku:</h5>
+          <ul>
+            <li v-for="kodeMatkul in selectedPaketDetails.isi" :key="kodeMatkul">
+              <span class="book-code">{{ kodeMatkul }}</span>
+              <span class="book-title">{{ getMatkulTitle(kodeMatkul) }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <hr class="preview-divider" />
+
+        <div class="preview-row total-row">
+          <span class="preview-label">Total Pembayaran:</span>
+          <span class="preview-value price-tag">{{ selectedPaketDetails.harga | currency }}</span>
+        </div>
+      </div>
+      <div v-else class="empty-preview text-center">
+        <i class="fas fa-file-invoice-dollar placeholder-icon"></i>
+        <p>Silakan isi NIM, Nama, dan pilih Paket Bahan Ajar untuk melihat ringkasan detail pesanan di sini.</p>
+      </div>
+    </div>
+  </div>
+</div>
